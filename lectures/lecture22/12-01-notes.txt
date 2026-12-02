@@ -1,0 +1,178 @@
+[12/01/2026]
+
+Pop Quiz 4 -- average: 5/8 (63%) -- standard deviation: 2.00
+
+Lab 11 Wed Dec 2
+
+Quiz 4 Fri Dec 4
+-- MIPS encode/decode
+-- base conversions / two's complement
+-- multi-threaded programming
+
+Exam 3 Wed Dec 9 -- West Hall Aud (or TBD)
+-- MIPS (most recent material)
+-- multi-threaded programming
+-- network programming
+-- exam3-prep.pdf and back exams TBA
+
+Pop Quiz 5 Fri Dec 11 (easy...)
+-- network programming
+
+Homework 4 due Thu Dec 10
+
+OH Attendance (TBA) -- counts as Pop Quiz 6 (out of 8 points)
+
+
+
+* * * * * * * *  SYNCHRONIZATION  * * * * * * * *
+
+Two forms of synchronization (overlap here):
+(1) Synchronizing order of instructions btwn threads
+     (e.g., pthread_join() does this...)
+(2) Synchronizing writes/updates to shared/global data
+     (note that reads may or may not need synchronization)
+
+              GLOBAL MEMORY (or heap memory)
+             +--------------+
+             | global int x | <== initially x is 5
+             +--------------+
+            shared btwn threads
+
+
+  Thread T1                   Thread T2 
+ +----------+                +----------+
+ | local y  |                | local z  |
+ |          |                |          |      Assume we have only one CPU...
+ |          |                |          |
+ |----------|                |----------|      ...this example also applies
+ | x += 4   |                | x++      |      with multicore (multiple CPUs)
+ | y = x    |                | z = x    |
+ |----------|                |----------|
+ |          |                |          |
+ | print x  |                | print x  |
+ | print y  |                | print z  |
+ |          |                |          |
+ | <point A>|                | <point B>|
+ +----------+                +----------+
+
+ Q: What is the resulting value of x when BOTH threads
+     reach <point A> and <point B>
+
+ A: x could be 6, 9, 10
+
+    one possibility:      x == 5
+                      T1: x += 4   <-- global x == 9
+                      T1: y = x    <-- local y == 9
+                      T2: x++      <-- global x == 10
+                      T2: z = x    <-- local z == 10
+
+            (if we swap the order of T1 and T2, x == 10, z == 6, y == 10)
+
+                          x == 5
+                      T1: x += 4   <-- global x == 9
+                      T2: x++      <-- global x == 10
+                      T1: y = x    <-- local y == 10
+                      T2: z = x    <-- local z == 10
+
+
+
+    T1:  x += 4  ===>  x = x + 4
+
+                            lw $t0,0($s0)  # $s0 points to x; $t0 == 5
+                            addi $t0,$t0,4 # $t0 == 9
+                            sw $t0,0($s0)  # x is changed to 9
+
+    T2:  x++  ======>  x = x + 1
+
+                            lw $t2,0($s0)  # $s0 points to x; $t2 == 9
+                            addi $t2,$t2,1 # $t2 == 10
+                            sw $t2,0($s0)  # x is changed to 10
+
+
+    How do we end up with global x == 9 or x == 6?
+
+                        T1: lw $t0,0($s0)  # $s0 points to x; $t0 == 5
+                        T1: addi $t0,$t0,4 # $t0 == 9
+                        T1: sw $t0,0($s0)  # x is changed to 9
+                        T2: lw $t2,0($s0)  # $s0 points to x; $t2 == 9
+                        T2: addi $t2,$t2,1 # $t2 == 10
+                        T2: sw $t2,0($s0)  # x is changed to 10
+
+     one example of how data corruption occurs:
+                        T1: lw $t0,0($s0)  # $s0 points to x; $t0 == 5
+                        T1: addi $t0,$t0,4 # $t0 == 9
+                        T2: lw $t2,0($s0)  # $s0 points to x; $t2 == 5
+                        T2: addi $t2,$t2,1 # $t2 == 6
+                        T2: sw $t2,0($s0)  # x is changed to 6
+                        T1: sw $t0,0($s0)  # x is changed to 9
+
+     TO DO: redo the above to have x end up being 6 at <point A>/<point B>
+
+
+              GLOBAL MEMORY (or heap memory)
+             +--------------+
+             | global int x | <== initially x is 5
+             +--------------+
+            shared btwn threads
+
+
+  Thread T1                   Thread T2 
+ +----------+                +----------+
+ | local y  |                | local z  |
+ |          |                |          |      Assume we have only one CPU...
+ |          |                |          |
+ |----------|                |----------|      ...this example also applies
+ > x += 4   < CRITICAL       > x++      <      with multicore (multiple CPUs)
+ > y = x    < SECTIONS for x > z = x    <
+ |----------|                |----------|
+ |          |                |          |
+ | print x  |                | print x  |
+ | print y  |                | print z  |
+ |          |                |          |
+ | <point A>|                | <point B>|
+ +----------+                +----------+
+
+ The highlighted CRITICAL SECTIONS are shown above...
+
+  -- to synchronize these two threads, only one (and no more than one)
+      thread can be running in its critical section at any given time
+
+ And a CRITICAL SECTION guarantees MUTUAL EXCLUSION across multiple threads
+  for access to one or more shared resources, e.g., global variable x
+
+ To synchronize threads, first we must identify the critical sections
+  and associate each critical section with a specific "mutex" variable,
+   e.g., mutex_for_global_x
+
+        GLOBAL MEMORY (or heap memory)
+       +--------------------------+
+       | global int x             | <== initially x is 5
+       | mutex mutex_for_global_x |
+       +--------------------------+
+           shared btwn threads
+
+
+  Thread T1                   Thread T2 
+ +----------+                +----------+
+ | local y  |                | local z  |
+ |          |                |          |
+ |          |                |          |
+ |get-mutex |                |get-mutex |    get-mutex is a BLOCKING call
+ |----------|                |----------|
+ > x += 4   < CRITICAL       > x++      <
+ > y = x    < SECTIONS for x > z = x    <
+ |----------|                |----------|
+ |end-mutex |                |end-mutex |
+ |          |                |          |
+ | print x  |                | print x  |
+ | print y  |                | print z  |
+ |          |                |          |
+ | <point A>|                | <point B>|
+ +----------+                +----------+
+
+
+
+
+
+
+
