@@ -1,0 +1,92 @@
+[12/08/2026]
+
+Quiz 4 -- average: 5.93/8 (74%) -- standard deviation: 1.55
+
+Exam 3 Wed Dec 9 -- West Hall Auditorium
+-- Extra-time accommodations room is PITTS 4206
+-- Same start time of 4:00PM
+
+Pop Quiz 5 Fri Dec 11 (easy...)
+-- network programming
+
+OH Attendance (TBA) -- counts as Pop Quiz 6 (out of 8 points)
+-- this will be updated again after the last day of class
+
+Homework 4 due Fri Dec 11
+
+===============================================================
+
+Quiz 4 --- Q4
+
+         +-----------------+
+         |t1: "SixeRs!!!\n"|
+         +-----------------+
+               |
+               |         +-----------------+
+               |         |t2: "SixeRs!!!\n"|
+               |         +-----------------+
+               v
+        +-------------------+
+        |main: "q4 is <v>\n"|
+        +-------------------+
+
+    <v> is either 256 or 512
+
+    <v> is either 128 or 256
+
+
+==============================================
+
+Exam 3 Prep PDF
+
+Q14 
+   MAIN thread:  main(): q --> "READY FOR THE EXAM"
+
+
+  child thread:  go(): arg == q
+
+                    s: "READY \0OR THE EXAM"
+
+                 prints (stderr): "READY "
+
+
+   MAIN thread:  prints (stderr): "READY FOR THE EXAM"
+
+                 prints (stderr): "!\n"
+
+
+  (a) output: "READY READY FOR THE EXAM!\n"
+
+
+  (b) the pthread_join() occurs later, so
+
+          "READY " and "READY FOR THE EXAM"
+            could interleave with one another...
+
+          always ends in "!\n"
+
+  (c) with no pthread_join() call, we'd see the
+       same possible outputs as part (b) plus we'd
+        also possibly see:
+
+          "READY FOR THE EXAM!\nREADY "
+
+      and we might also see the following:
+
+          "READY FOR THE EXAM!\n"
+
+    the child thread never reaches its fprintf() call...
+
+
+
+
+
+Q15 ---  main:  rc: -1
+                 x: 7
+
+
+         t1: arg --> &x  (both child threads have
+                           access to variable x
+         t2: arg --> &x     in the main() function)
+
+             (s is the same as arg in both threads)

@@ -1,0 +1,25 @@
+[12/04/2026]
+
+Multi-threaded programming
+
+-- key goal is to parallelize to the full extent possible...
+
+-- but we need to use a mutex to synchronize all writes/updates
+    to any shared resource, e.g., global variable or heap variables
+     that multiple threads have access to (via pointers)
+ 
+-- pthread_join() versus pthread_detach()
+-- we used pthread_detach() in alarm-threads.c
+-- when should we use pthread_detach()?
+---- if we do not need to synchronize btwn parent and child threads
+---- the parent thread should be expected to run "forever"...
+      ...so that the parent/main thread does not exit (the process)
+        and abruptly end all child threads
+
+
+  DATA MARSHALLING
+
+  What does this mean:  04012010 ===> April 1, 2010
+                                 ===> January 4, 2010
+                                 ===> ???
+
